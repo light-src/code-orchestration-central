@@ -1,0 +1,94 @@
+name: Service Orchestration Pipeline
+
+on:
+  issues:
+    types: [opened, labeled]
+
+jobs:
+  analyze-and-create:
+    if: contains(github.event.issue.labels.*.name, 'service-type')
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+          
+      - name: Install Claude Code CLI
+        run: |
+          pip install anthropic
+          pip install pyyaml
+          pip install requests
+          
+      - name: Parse Service Request
+        id: parse
+        run: |
+          python scripts/parse_service_request.py \
+            --issue-body "${{ github.event.issue.body }}" \
+            --issue-number "${{ github.event.issue.number }}"
+            
+      - name: Execute Architect Persona
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/architect_orchestrator.py \
+            --service-name "${{ steps.parse.outputs.service_name }}" \
+            --service-type "${{ steps.parse.outputs.service_type }}" \
+            --requirements "${{ steps.parse.outputs.requirements }}" \
+            --org-name "code-orchestration"
+            
+      - name: Create Service Repository
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/create_repository.py \
+            --service-name "${{ steps.parse.outputs.service_name }}" \
+            --tech-stack "${{ steps.architect.outputs.tech_stack }}" \
+            --template-type "${{ steps.architect.outputs.template_type }}"
+            
+      - name: Setup Service Workflows
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/setup_service_workflows.py \
+            --repo-name "service-${{ steps.parse.outputs.service_name }}" \
+            --tech-stack "${{ steps.architect.outputs.tech_stack }}"
+            
+      - name: Create Initial Issues
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/create_initial_issues.py \
+            --repo-name "service-${{ steps.parse.outputs.service_name }}" \
+            --features "${{ steps.architect.outputs.features }}"
+            
+      - name: Update Central Issue
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const issueNumber = context.issue.number;
+            const serviceRepo = `service-${{ steps.parse.outputs.service_name }}`;
+            
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body: `✅ Service repository created successfully!\n\n` +
+                    `📦 Repository: [${serviceRepo}](https://github.com/code-orchestration/${serviceRepo})\n` +
+                    `🔧 Tech Stack: ${{ steps.architect.outputs.tech_stack }}\n` +
+                    `📋 Initial issues created: ${{ steps.architect.outputs.issue_count }}\n\n` +
+                    `The automated development pipeline is now active for this service.`
+            });
+            
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              state: 'closed'
+            });

@@ -1,0 +1,105 @@
+name: Service Request
+description: Request a new automated service to be created
+title: "[Service]: "
+labels: ["service-type", "automated"]
+assignees:
+  - architect-bot
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## New Service Request
+        This form will trigger the automated service creation pipeline.
+        The architect persona will analyze your requirements and create the optimal service structure.
+
+  - type: input
+    id: service-name
+    attributes:
+      label: Service Name
+      description: What should this service be called?
+      placeholder: user-auth, payment-processor, data-analytics
+    validations:
+      required: true
+
+  - type: dropdown
+    id: service-type
+    attributes:
+      label: Service Type
+      description: What type of service is this?
+      options:
+        - API Service
+        - Web Application
+        - Data Processing
+        - Real-time Service
+        - Admin Dashboard
+        - Microservice
+        - CLI Tool
+        - Library/Package
+    validations:
+      required: true
+
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Requirements
+      description: Describe the main features and requirements for this service
+      placeholder: |
+        - User authentication with JWT
+        - RESTful API endpoints
+        - Database integration (PostgreSQL)
+        - Rate limiting
+        - Monitoring and logging
+    validations:
+      required: true
+
+  - type: textarea
+    id: technical-preferences
+    attributes:
+      label: Technical Preferences (Optional)
+      description: Any specific technology preferences or constraints?
+      placeholder: |
+        - Prefer Go for performance
+        - Need React for frontend
+        - Must integrate with existing Python services
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: How urgent is this service?
+      options:
+        - High (Critical path)
+        - Medium (Important feature)
+        - Low (Nice to have)
+      default: Medium
+    validations:
+      required: true
+
+  - type: textarea
+    id: integration
+    attributes:
+      label: Integration Requirements
+      description: What existing services or systems will this need to integrate with?
+      placeholder: |
+        - Authentication service
+        - Message queue (RabbitMQ)
+        - External APIs
+
+  - type: checkboxes
+    id: features
+    attributes:
+      label: Required Features
+      description: Select all that apply
+      options:
+        - label: CI/CD Pipeline
+          required: true
+        - label: Automated Testing
+          required: true
+        - label: Documentation
+          required: true
+        - label: Monitoring/Logging
+        - label: Docker Support
+        - label: Kubernetes Manifests
+        - label: Database Migrations
+        - label: API Documentation
